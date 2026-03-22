@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>單字學習站</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --paper: #faf8f3;
+    --cream: #f0ece0;
+    --accent: #c8502a;
+    --accent2: #2a6b8c;
+    --gold: #d4a843;
+    --muted: #8a8577;
+    --card-shadow: 0 8px 40px rgba(26,26,46,0.13);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 36px;
+    border-bottom: 1.5px solid var(--cream);
+    background: var(--paper);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.45rem;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    color: var(--ink);
+  }
+  .logo span { color: var(--accent); }
+  .progress-pill {
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--cream);
+    padding: 5px 14px;
+    border-radius: 99px;
+    letter-spacing: .5px;
+  }
+
+  /* ── TAB NAV ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin: 28px auto 0;
+    max-width: 680px;
+    border: 1.5px solid var(--ink);
+    border-radius: 12px;
+    overflow: hidden;
+    width: calc(100% - 48px);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 13px 0;
+    border: none;
+    background: var(--paper);
+    font-family: 'DM Sans', sans-serif;
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: .3px;
+  }
+  .tab-btn:first-child { border-right: 1.5px solid var(--ink); }
+  .tab-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* ── MAIN AREA ── */
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── FLASHCARD ── */
+  .card-wrap {
+    perspective: 1200px;
+    margin: 0 auto 32px;
+    width: 100%;
+    max-width: 560px;
+    height: 320px;
+    cursor: pointer;
+  }
+  .card-inner {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform .5s cubic-bezier(.4,0,.2,1);
+  }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0;
+    backface-visibility: hidden;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    box-shadow: var(--card-shadow);
+  }
+  .card-front {
+    background: var(--ink);
+    color: var(--paper);
+    gap: 12px;
+  }
+  .card-back {
+    background: var(--paper);
+    border: 2px solid var(--cream);
+    color: var(--ink);
+    transform: rotateY(180deg);
+    gap: 10px;
+  }
+  .card-word {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.6rem;
+    font-weight: 900;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .card-pos {
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(212,168,67,.15);
+    padding: 3px 10px;
+    border-radius: 99px;
+  }
+  .card-hint {
+    font-size: .82rem;
+    color: rgba(250,248,243,.5);
+    margin-top: 8px;
+  }
+  .card-zh {
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-align: center;
+  }
+  .card-pos-back {
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .card-sentence {
+    font-size: .88rem;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+    max-width: 420px;
+  }
+  .card-sentence strong {
+    color: var(--accent2);
+    font-weight: 700;
+  }
+
+  /* card controls */
+  .card-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 4px;
+  }
+  .ctrl-btn {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--cream);
+    background: var(--paper);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: all .18s;
+    box-shadow: 0 2px 8px rgba(0,0,0,.07);
+  }
+  .ctrl-btn:hover { border-color: var(--ink); transform: scale(1.08); }
+  .ctrl-btn.next-btn {
+    background: var(--ink); color: var(--paper); border-color: var(--ink);
+    width: 56px; height: 56px; font-size: 1.4rem;
+  }
+  .ctrl-btn.prev-btn { font-size: 1.1rem; }
+
+  .card-counter {
+    text-align: center;
+    font-size: .8rem;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+
+  /* shuffle toggle */
+  .fc-options {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .toggle-btn {
+    font-size: .82rem;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 99px;
+    border: 1.5px solid var(--cream);
+    background: var(--paper);
+    cursor: pointer;
+    color: var(--muted);
+    transition: all .17s;
+    letter-spacing: .3px;
+  }
+  .toggle-btn.on {
+    border-color: var(--accent2);
+    background: var(--accent2);
+    color: white;
+  }
+
+  /* ── QUIZ ── */
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .quiz-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .quiz-score {
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(200,80,42,.1);
+    padding: 5px 12px;
+    border-radius: 99px;
+  }
+
+  .quiz-progress-bar {
+    height: 4px;
+    background: var(--cream);
+    border-radius: 99px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .quiz-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 99px;
+    transition: width .4s ease;
+  }
+
+  .quiz-card {
+    background: white;
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 24px;
+    border: 1.5px solid var(--cream);
+  }
+  .quiz-word-label {
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .quiz-word {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .quiz-pos {
+    font-size: .8rem;
+    color: var(--gold);
+    font-weight: 600;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .quiz-sentence-wrap {
+    background: var(--cream);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    font-size: .97rem;
+    line-height: 1.8;
+    color: var(--ink);
+  }
+  .blank {
+    display: inline-block;
+    min-width: 120px;
+    border-bottom: 2.5px solid var(--accent);
+    margin: 0 4px;
+    vertical-align: bottom;
+    text-align: center;
+  }
+  .blank input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .97rem;
+    font-weight: 600;
+    color: var(--accent2);
+    width: 100%;
+    text-align: center;
+    padding: 0 4px;
+  }
+  .blank.correct input { color: #2e7d32; }
+  .blank.wrong input { color: var(--accent); text-decoration: line-through; }
+
+  .quiz-hint {
+    font-size: .82rem;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .quiz-hint span {
+    color: var(--accent2);
+    font-weight: 700;
+  }
+
+  .quiz-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .quiz-option {
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--cream);
+    background: var(--paper);
+    font-family: 'DM Sans', sans-serif;
+    font-size: .9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .17s;
+    text-align: left;
+    color: var(--ink);
+  }
+  .quiz-option:hover:not(:disabled) {
+    border-color: var(--accent2);
+    background: rgba(42,107,140,.06);
+  }
+  .quiz-option.correct-ans { background: #e8f5e9; border-color: #2e7d32; color: #2e7d32; font-weight: 700; }
+  .quiz-option.wrong-ans { background: #fdecea; border-color: var(--accent); color: var(--accent); }
+  .quiz-option:disabled { cursor: default; }
+
+  .quiz-feedback {
+    min-height: 28px;
+    font-size: .9rem;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    padding: 6px 0;
+    transition: all .2s;
+  }
+  .quiz-feedback.ok { color: #2e7d32; background: #e8f5e9; }
+  .quiz-feedback.bad { color: var(--accent); background: #fdecea; }
+
+  .quiz-next-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .18s, transform .18s;
+    letter-spacing: .4px;
+  }
+  .quiz-next-btn:hover { opacity: .88; transform: translateY(-1px); }
+  .quiz-next-btn:disabled { opacity: .35; cursor: default; transform: none; }
+
+  /* result */
+  .result-box {
+    text-align: center;
+    padding: 48px 24px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--card-shadow);
+    border: 1.5px solid var(--cream);
+  }
+  .result-emoji { font-size: 3.5rem; margin-bottom: 12px; }
+  .result-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    font-weight: 900;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .result-msg {
+    font-size: 1rem;
+    color: var(--muted);
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+  .result-retry {
+    display: inline-block;
+    padding: 13px 32px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: .4px;
+    transition: opacity .17s;
+  }
+  .result-retry:hover { opacity: .85; }
+
+  /* decorative dots */
+  .deco { position: fixed; pointer-events: none; z-index: 0; opacity: .04; }
+  .deco-1 { top: -60px; right: -60px; width: 300px; height: 300px; border-radius: 50%; background: var(--accent); }
+  .deco-2 { bottom: -80px; left: -80px; width: 340px; height: 340px; border-radius: 50%; background: var(--accent2); }
+
+  @media(max-width:500px) {
+    header { padding: 14px 18px; }
+    main { padding: 20px 16px 80px; }
+    .card-word { font-size: 2rem; }
+    .quiz-options { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deco deco-1"></div>
+<div class="deco deco-2"></div>
+
+<header>
+  <div class="logo">單字<span>學習站</span></div>
+  <div class="progress-pill" id="header-pill">1–3 克 · 131 詞</div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('flashcard')">📇 字卡</button>
+  <button class="tab-btn" onclick="switchTab('quiz')">✏️ 例句填空</button>
+</div>
+
+<main>
+  <!-- FLASHCARD VIEW -->
+  <div id="flashcard-view" class="view active">
+    <div class="fc-options">
+      <button class="toggle-btn" id="shuffle-btn" onclick="toggleShuffle()">🔀 隨機排序</button>
+      <button class="toggle-btn on" id="show-sentence-btn" onclick="toggleSentence()">📝 顯示例句</button>
+    </div>
+    <div class="card-counter" id="card-counter">1 / 131</div>
+    <div class="card-wrap" onclick="flipCard()">
+      <div class="card-inner" id="card-inner">
+        <div class="card-face card-front">
+          <div class="card-pos" id="cf-pos">n. [C]</div>
+          <div class="card-word" id="cf-word">debate</div>
+          <div class="card-hint">點擊翻面查看翻譯</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-zh" id="cb-zh">辯論</div>
+          <div class="card-pos-back" id="cb-pos">n. [C]</div>
+          <div class="card-sentence" id="cb-sentence">...</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-controls">
+      <button class="ctrl-btn prev-btn" onclick="prevCard()" title="上一張">←</button>
+      <button class="ctrl-btn next-btn" onclick="nextCard()" title="下一張">→</button>
+    </div>
+  </div>
+
+  <!-- QUIZ VIEW -->
+  <div id="quiz-view" class="view">
+    <div class="quiz-header">
+      <div class="quiz-title">例句填空</div>
+      <div class="quiz-score" id="quiz-score">0 / 0</div>
+    </div>
+    <div class="quiz-progress-bar">
+      <div class="quiz-progress-fill" id="quiz-progress-fill" style="width:0%"></div>
+    </div>
+    <div id="quiz-container"></div>
+  </div>
+</main>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const RAW = `debate,vt. vi.,辯論,At the school assembly the student council debated the issue...
+debate,n. [C],辯論,The environmental experts had a heated debate on the issue...
+penalty,n. [C],懲罰；刑罰,If the company fails to deliver the goods on time it may receive a penalty...
+imprisonment,n. [U],監禁,The hacker was sentenced to eight years' imprisonment for stealing private data.
+imprison,vt.,監禁；關押,DNA testing later proved that the man had been wrongly imprisoned...
+prison,n. [UC],監獄,The man was sent to prison for ten years for armed robbery.
+prisoner,n. [C],囚犯；犯人,Several guards watched the prisoner closely while moving him...
+claim,n. [C],說法；宣稱,The influencer was criticized for making false claims about the product...
+claim,n. [C],所有權,Joey believes he has a legal claim to part of the land.
+claim,vt.,宣稱；聲稱擁有,Jay claimed credit for the clean classroom...
+insist,vt. vi.,堅持,Despite the cold weather Tina's brother insisted that she take him to the park.
+property,n. [U/ C],地產；房地產,The farmer put up signs to remind hikers that the field was private property.
+property,n. [U],所有物；財產,Justin is confused about who owns the intellectual property.
+companion,n. [C],同伴；夥伴,My traveling companion snored louder than the noise of the airplane engine.
+mental,adj.,心理的；精神上的,The phrase be confident gives me a mental image of myself...
+devour,vt.,熱切地讀,The detective devoured every word in the suspect's diary...
+devour,vt.,狼吞虎嚥；吞食,Fiona devoured the entire pizza by herself...
+volume,n. [C],書籍,The librarian looked at me as if I had lost my mind when I asked for a volume on time travel.
+volume,n. [C/ U],總額；總量,The boss was worried when he saw that the sales volume had fallen by 30%.
+acquire,vt.,學到；習得,Children usually acquire basic reading skills between ages six and eight.
+profound,adj.,深厚的；見解深遠的,Socrates is remembered as a profound thinker.
+wealthy,adj.,富有的,Only very wealthy people can afford to stay at the luxurious hotel.
+wealth,n. [U],財富,Ms. Russel is a person of great wealth and influence.
+murder,vt.,謀殺,The victim was found brutally murdered in her apartment.
+murder,n. [C/ U],謀殺（案）,Officer Lee is investigating a murder that occurred last night.
+murderer,n. [C],謀殺犯；兇手,The documentary explored the psychology of a mass murderer.
+disgust,n. [U],厭惡；反感,Jennifer eats with her hands giving her brother a feeling of disgust.
+disgust,vt.,使厭惡,The new cat food disgusted my cat.
+vain,adj.,無用的；枉然的,Hurley ran after the train in a vain attempt to catch it.
+worship,vt.,崇拜,Esther continued to worship her childhood hero.
+intention,n. [C],打算；意圖,It was not Jim's intention to scare the kids.
+intend,vt.,打算；想要,Ruth intends to travel around Europe next year.
+intentional,adj.,故意的,Stacy simply forgot to invite James; it wasn't intentional.
+abandon,vt.,中止；放棄,Anthony abandoned his efforts to fix the old car.
+surrender,vt.,交出；放棄,The general was forced to surrender the city.
+guilt,n. [U],內疚；犯罪,Many working parents feel a sense of guilt.
+rumor,n. [C/ U],謠言,Rumors were flying that a popular game was going to be a movie.
+back and forth,phrase,來回地,They threw the ball back and forth for over an hour.
+around the clock,phrase,夜以繼日,Security guards were employed around the clock to protect the painting.
+by no means,phrase,絕非,This movie is by no means the best work of this director.
+cross one's mind,phrase,想到,It didn't even cross my mind that Mr. Thomas might be involved.
+make clear,phrase,闡明；解釋,The manual made clear how the device should be operated.
+progress,n. [U],進步；進展,Taylor has made a lot of progress since she began taking swimming lessons last year.
+progress,vi.,進行；進展,Work on the project is progressing steadily so we expect it to be finished on time.
+preservation,n. [U],維護；保存,The preservation of this dying language is important as it is part of our traditional culture and history.
+preserve,vt.,維護；保留,While we have updated most parts of the house we have made sure to preserve its original character.
+glimpse,n. [C],短暫的體驗、感受,This documentary offers a glimpse of the challenges women faced in the early 1800s and how they had to fight for their rights.
+glimpse,n.,一瞥；一眼,Since Ronnie only caught a glimpse of the woman in the elevator he couldn't tell whether she was the new manager or not.
+identity,n. [U],認同,Parents can help their children develop a sense of identity by teaching them about their family background and culture.
+identity,n. [C],身分,The police are still working to determine the identity of the man who tried to break into the house.
+development,n. [U],發展,Over the last decade the country has seen great development thanks to new policies and good international relationships.
+treasure,n.,瑰寶,Kinkaku-ji is one of Japan's national treasures and a must-see for any tourist.
+treasure,n. [U],寶藏；金銀財寶,If we keep digging in the sand maybe we will find some buried treasure.
+treasure,vt.,珍視；珍藏,Eric really treasures this old watch because it was a gift from his grandfather.
+replace,vt.,取代；代替,If you don't eat meat you can replace the pork in this recipe with tofu.
+replacement,n. [C],替換物；代替者,The microwave Sally just bought was broken so she took it back to the store to get a replacement.
+endanger,vt.,危及；危害,The nearby factory has been polluting the river which endangers the lives of creatures living in or near the water.
+abundance,n.,大量；豐盛,According to the weather forecast there will be an abundance of snow on the mountain next week...
+abundant,adj.,大量的；豐盛的,The country is lucky to have an abundant water supply thanks to its many lakes.
+campaign,n. [C],活動；運動,The advertising campaign included a television commercial and print advertisements in magazines and newspapers.
+campaign,vi.,參加或領導某運動,The group is campaigning for a change to the labor laws to reduce the maximum working hours.
+conclude,vt.,作出結論；斷定,After running several tests the doctor concluded that Julie had a rare heart disease.
+conclusion,n. [C],結論,After thinking over all the facts for a long time the detective came to the conclusion that the death was an accident.
+transport,vt.,運輸；輸送,Finished products are transported by truck from the factory to stores across the country.
+transportation,n. [U],交通工具,My car is my main mode of transportation but I also take the bus occasionally.
+situated,adj.,位於；坐落在,This apartment is situated on the town's main road so it is not very quiet.
+situate,vt.,使坐落於,It is best to situate the tree in an area that receives enough sunlight throughout the day.
+drown,vt.,淹沒,The small village was drowned by the heavy flood causing dozens of deaths...
+drown,vi. vt.,（使）溺斃,A two-year-old boy almost drowned after falling into a lake but thankfully his father saved him in time.
+spare,vt.,使避免,Buying a microwave would spare you the trouble of reheating food on the stove.
+spare,vt.,抽空；撥出,I know you're very busy this morning but can you spare a few minutes?
+priceless,adj.,極珍貴的；極重要的,The museum houses several priceless works of art including the famous painting the Mona Lisa.
+relieve,vt.,緩解；減輕,Going for a run or walk outside is a great way to relieve the stress from work.
+relief,n.,解脫；寬心,It was a huge relief to hear that my grandmother was going to make a full recovery.
+urban,adj.,城市的；都市的,Urban renewal projects have improved the city's appearance and provided people with a better living environment.
+resident,n. [C],居民；住戶,The local residents support the construction of the theme park.
+residence,n. [C],住所；宅第,Buckingham Palace has served as the official residence of Britain's head of state since 1837.
+crucial,adj.,至關重要的；決定性的,Teachers play a crucial role in the education and lives of the students that they teach.
+urgent,adj.,緊急的；緊迫的,This man is in urgent need of medical attention and needs to get to the hospital quickly.
+urgency,n. [U],緊迫,Fixing the bridge is a matter of urgency as people cannot leave or enter the town without it.
+enormous,adj.,極大的；龐大的,The actor owns an enormous three-story mansion with a home theater and a rooftop pool.
+mission,n. [C],任務,During their space mission to Mars the astronauts explored the planet and looked for signs of life.
+fond,adj.,快樂美好的；深情的,Julie bid a fond farewell to her friend and promised to visit her again soon.
+fond,adj.,喜愛……的,My roommate and I didn't get along at first but I've grown fond of him over these years.
+strike a balance,phrase,（在對立之下）取得平衡,Howard is trying to strike a balance between his work and his family life...
+in the end,phrase,最終,Larry and his wife thought about going away for the long weekend but in the end they decided to stay home.
+in need of,phrase,需要,Many homes were destroyed in the earthquake leaving thousands of people in need of food and shelter.
+as a whole,phrase,總體上；整個來看,Although there are still problems in some areas the city has as a whole become much safer.
+all in all,phrase,從各方面考慮；總的說來,Despite some problems with registration all in all the conference was a success.
+on track,phrase,進展順利；進展如預期,Anthony has been accepted into medical school and is on track to become a doctor.
+clear out,phrase,把……清空；丟掉,Every couple of months my mom clears out the fridge and gets rid of any food that has gone bad.
+make way (for),phrase,讓路、讓出位置（給……）,The clerks moved the summer clothes to the back of the store to make way for the new fall clothing.
+depend on,phrase,取決於；……而定,The total cost of the trip will depend on which hotel one chooses to stay in.
+flood,vt. vi.,淹沒；淹水,During the storm the pouring rain flooded many streets in the city.
+flood,n. [C/ U],洪水；水災,Many of the town's farms were destroyed by the floods...
+flooding,n. [U],洪水；水災,The typhoon has caused serious flooding in some regions of the country.
+appropriate,adj.,合適的；恰當的,This film is not appropriate for children because it contains a lot of violence.
+promising,adj.,有希望的；大有可為的,Although Tom just started his new business it looks very promising.
+arched,adj.,拱形的,The church has a unique design with large arched windows.
+arch,n. [C],拱形結構,The bright red arches of the bridge stand out against the blue sky.
+solar,adj.,太陽（能）的,Our solar system is mainly made up of eight planets.
+panel,n. [C],嵌板；專門小組,One of the glass panels of the door was broken and needed replacement.
+install,vt.,安裝,It is important to install an anti-virus program on your computer.
+muddy,adj.,泥濘的,The football field became very muddy due to the constant rain.
+session,n. [C],一段時間；時段,The tennis player begins every training session with warm-up exercises.
+project,vt.,投射；投影,The artist projected 3D images onto the building.
+project,n. [C],專案；計畫；專題,Dr. Lee's team has been working on a research project for three years.
+practical,adj.,實際的；實用的,High heels may look beautiful but they are not practical for daily activities.
+issue,n. [C],議題；一期,It is time that the government addressed environmental issues.
+issue,vt.,發布,The company issued a statement apologizing for the product problem.
+nutrition,n. [U],營養（學/物質）,Ms. Anderson is a professor of nutrition at Harvard University.
+nutritious,adj.,營養豐富的,My mom cooked us a delicious and nutritious dinner with vegetables.
+hygiene,n. [U],衛生,It is important to maintain good personal hygiene practices.
+resistant,adj.,抵抗的；抵制的,This new type of mango tree is resistant to disease.
+resist,vt. vi.,抵抗；反抗；抵制,Those soldiers continued to resist the enemy until rescue came.
+productivity,n. [U],生產率,The factory manager hopes to increase productivity with new machines.
+sufficient,adj.,充足的；足夠的,Nick's earnings are not sufficient to cover all his expenses.
+income,n. [U/ C],收入；收益,Anne has several sources of income including two part-time jobs.
+financial,adj.,財務的；金融的,Ben and his wife ran into financial difficulties when he lost his job.
+finance,n. [U],財務；金融,All company purchases must be approved by the finance department.
+risk,n. [U/ C],風險；危險,People exposed to too much sun are at a higher risk of skin cancer.
+risk,vt.,冒...的風險,The firefighter risked his life to save a woman and her children.
+geographical,adj.,地理（學）的,On this map you can see the country's geographical features.
+barrier,n. [C],隔閡；障礙,Poverty is often a barrier to higher education.
+indeed,adv.,的確；確實,Having another employee to help out will indeed take pressure off us.
+opportunity,n. [C/ U],機會；時機,Lisa always takes her mistakes as an opportunity for growth.
+severe,adj.,嚴重的；嚴厲的,Nancy has a severe leg injury and might not walk for months.
+make waves,phrase,引起轟動；挑事,The new social app is making waves around the world.
+at a time,phrase,一次,They often talked on the phone for hours at a time.
+base...on...,phrase,以...為基礎,This novel is based on a true story from World War II.
+at risk (of),phrase,有危險；冒風險,Many workers are at risk of losing their jobs to robots.
+rise above,phrase,克服（困難）,Darren was able to rise above his difficult childhood.`;
+
+const VOCAB = RAW.trim().split('\n').map(line => {
+  const parts = line.split(',');
+  return { word: parts[0].trim(), pos: parts[1].trim(), zh: parts[2].trim(), sentence: parts.slice(3).join(',').trim() };
+});
+
+// ── FLASHCARD STATE ───────────────────────────────────────────────────
+let fcDeck = [...VOCAB];
+let fcIdx = 0;
+let shuffleOn = false;
+let showSentenceOn = true;
+let isFlipped = false;
+
+function renderCard() {
+  const v = fcDeck[fcIdx];
+  document.getElementById('cf-pos').textContent = v.pos;
+  document.getElementById('cf-word').textContent = v.word;
+  document.getElementById('cb-zh').textContent = v.zh;
+  document.getElementById('cb-pos').textContent = v.pos;
+
+  // highlight target word in sentence
+  const re = new RegExp('\\b(' + v.word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+') + ')\\b','i');
+  const hl = v.sentence.replace(re, '<strong>$1</strong>');
+  document.getElementById('cb-sentence').innerHTML = showSentenceOn ? hl : '';
+
+  document.getElementById('card-counter').textContent = `${fcIdx+1} / ${fcDeck.length}`;
+  // reset flip
+  const ci = document.getElementById('card-inner');
+  ci.classList.remove('flipped');
+  isFlipped = false;
+}
+
+function flipCard() {
+  const ci = document.getElementById('card-inner');
+  ci.classList.toggle('flipped');
+  isFlipped = !isFlipped;
+}
+
+function nextCard() {
+  fcIdx = (fcIdx + 1) % fcDeck.length;
+  renderCard();
+}
+function prevCard() {
+  fcIdx = (fcIdx - 1 + fcDeck.length) % fcDeck.length;
+  renderCard();
+}
+
+function toggleShuffle() {
+  shuffleOn = !shuffleOn;
+  document.getElementById('shuffle-btn').classList.toggle('on', shuffleOn);
+  if (shuffleOn) {
+    fcDeck = [...VOCAB].sort(() => Math.random() - .5);
+  } else {
+    fcDeck = [...VOCAB];
+  }
+  fcIdx = 0; renderCard();
+}
+function toggleSentence() {
+  showSentenceOn = !showSentenceOn;
+  document.getElementById('show-sentence-btn').classList.toggle('on', showSentenceOn);
+  renderCard();
+}
+
+// ── QUIZ STATE ────────────────────────────────────────────────────────
+let quizDeck = [];
+let quizIdx = 0;
+let quizCorrect = 0;
+let quizAnswered = false;
+const QUIZ_LEN = 15;
+
+function buildQuizDeck() {
+  quizDeck = [...VOCAB].sort(() => Math.random() - .5).slice(0, QUIZ_LEN);
+  quizIdx = 0; quizCorrect = 0; quizAnswered = false;
+}
+
+function getDistractors(target, count) {
+  const pool = VOCAB.filter(v => v.word !== target.word).sort(() => Math.random() - .5);
+  return pool.slice(0, count).map(v => v.word);
+}
+
+function makeSentenceBlank(entry) {
+  const word = entry.word;
+  // find word (possibly inflected) in sentence
+  const variants = [word];
+  // simple inflections
+  if (!word.includes(' ')) {
+    variants.push(word+'s', word+'ed', word+'ing', word+'d', word+'r', word+'er', word+'est');
+    if (word.endsWith('e')) variants.push(word.slice(0,-1)+'ing', word.slice(0,-1)+'ed');
+    if (word.endsWith('y')) variants.push(word.slice(0,-1)+'ied', word.slice(0,-1)+'ies');
+  }
+  let sentence = entry.sentence;
+  let matchedForm = word;
+  for (const v of variants) {
+    const re = new RegExp('\\b' + v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b','i');
+    if (re.test(sentence)) {
+      const m = sentence.match(re);
+      if (m) { matchedForm = m[0]; sentence = sentence.replace(re, '___BLANK___'); break; }
+    }
+  }
+  // phrase: try exact
+  if (word.includes(' ')) {
+    const re2 = new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\.\.\./g,'.*?'), 'i');
+    if (re2.test(sentence)) {
+      const m = sentence.match(re2);
+      if (m) { matchedForm = m[0]; sentence = sentence.replace(re2, '___BLANK___'); }
+    }
+  }
+  return { blankSentence: sentence, answer: matchedForm };
+}
+
+function renderQuiz() {
+  const container = document.getElementById('quiz-container');
+  if (quizIdx >= quizDeck.length) { showResult(container); return; }
+
+  updateQuizProgress();
+  const entry = quizDeck[quizIdx];
+  const { blankSentence, answer } = makeSentenceBlank(entry);
+  const distractors = getDistractors(entry, 3);
+  const choices = [entry.word, ...distractors].sort(() => Math.random() - .5);
+  quizAnswered = false;
+
+  container.innerHTML = `
+    <div class="quiz-card">
+      <div class="quiz-word-label">填入正確單字</div>
+      <div class="quiz-word">${entry.word}</div>
+      <div class="quiz-pos">${entry.pos} &nbsp;·&nbsp; ${entry.zh}</div>
+      <div class="quiz-sentence-wrap">${blankSentence.replace('___BLANK___',
+        `<span class="blank"><input id="blank-input" placeholder="?" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" /></span>`)}</div>
+      <div class="quiz-hint">或選擇答案：</div>
+      <div class="quiz-options" id="quiz-options">
+        ${choices.map(c => `<button class="quiz-option" onclick="checkAnswer('${c.replace(/'/g,"\\'")}','${answer.replace(/'/g,"\\'")}','${entry.word.replace(/'/g,"\\'")}',this)">${c}</button>`).join('')}
+      </div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+      <button class="quiz-next-btn" id="quiz-next-btn" onclick="nextQuiz()" disabled>
+        ${quizIdx < quizDeck.length - 1 ? '下一題 →' : '查看結果 →'}
+      </button>
+    </div>`;
+
+  // also allow typing
+  const inp = document.getElementById('blank-input');
+  if (inp) {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') checkTyped(answer, entry.word);
+    });
+  }
+}
+
+function checkTyped(answer, word) {
+  const inp = document.getElementById('blank-input');
+  if (!inp || quizAnswered) return;
+  const val = inp.value.trim();
+  if (!val) return;
+  const correct = val.toLowerCase() === answer.toLowerCase() || val.toLowerCase() === word.toLowerCase();
+  inp.parentElement.classList.add(correct ? 'correct' : 'wrong');
+  showFeedback(correct, answer);
+  document.querySelectorAll('.quiz-option').forEach(b => {
+    b.disabled = true;
+    if (b.textContent.trim().toLowerCase() === word.toLowerCase()) b.classList.add('correct-ans');
+  });
+  quizAnswered = true;
+  if (correct) quizCorrect++;
+  document.getElementById('quiz-next-btn').disabled = false;
+  updateScore();
+}
+
+function checkAnswer(chosen, answer, word, btn) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const correct = chosen.toLowerCase() === answer.toLowerCase() || chosen.toLowerCase() === word.toLowerCase();
+  if (correct) { btn.classList.add('correct-ans'); quizCorrect++; }
+  else {
+    btn.classList.add('wrong-ans');
+    document.querySelectorAll('.quiz-option').forEach(b => {
+      if (b.textContent.trim().toLowerCase() === word.toLowerCase()) b.classList.add('correct-ans');
+    });
+  }
+  document.querySelectorAll('.quiz-option').forEach(b => b.disabled = true);
+  const inp = document.getElementById('blank-input');
+  if (inp) { inp.value = answer; inp.parentElement.classList.add(correct ? 'correct' : 'wrong'); }
+  showFeedback(correct, answer);
+  document.getElementById('quiz-next-btn').disabled = false;
+  updateScore();
+}
+
+function showFeedback(correct, answer) {
+  const fb = document.getElementById('quiz-feedback');
+  if (correct) { fb.textContent = '✓ 答對了！'; fb.className = 'quiz-feedback ok'; }
+  else { fb.textContent = `✗ 正確答案：${answer}`; fb.className = 'quiz-feedback bad'; }
+}
+
+function updateScore() {
+  document.getElementById('quiz-score').textContent = `${quizCorrect} / ${quizIdx + (quizAnswered?1:0)}`;
+}
+
+function updateQuizProgress() {
+  const pct = (quizIdx / QUIZ_LEN) * 100;
+  document.getElementById('quiz-progress-fill').style.width = pct + '%';
+}
+
+function nextQuiz() {
+  quizIdx++;
+  if (quizIdx >= quizDeck.length) {
+    document.getElementById('quiz-progress-fill').style.width = '100%';
+    showResult(document.getElementById('quiz-container'));
+  } else {
+    renderQuiz();
+  }
+}
+
+function showResult(container) {
+  const pct = Math.round((quizCorrect / QUIZ_LEN) * 100);
+  let emoji = '🎉', msg = '太厲害了！全部答對！';
+  if (pct < 40) { emoji = '📚'; msg = '繼續加油，多看幾次字卡吧！'; }
+  else if (pct < 70) { emoji = '👍'; msg = '不錯！再多練幾次就能更熟練。'; }
+  else if (pct < 100) { emoji = '🌟'; msg = '表現很好！差一點就全對了！'; }
+  container.innerHTML = `
+    <div class="result-box">
+      <div class="result-emoji">${emoji}</div>
+      <div class="result-score">${quizCorrect} / ${QUIZ_LEN}</div>
+      <div class="result-msg">答對率 ${pct}%<br>${msg}</div>
+      <button class="result-retry" onclick="startQuiz()">再來一次</button>
+    </div>`;
+}
+
+function startQuiz() {
+  buildQuizDeck();
+  document.getElementById('quiz-score').textContent = '0 / 0';
+  document.getElementById('quiz-progress-fill').style.width = '0%';
+  renderQuiz();
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0) === (tab==='flashcard')));
+  document.getElementById('flashcard-view').classList.toggle('active', tab==='flashcard');
+  document.getElementById('quiz-view').classList.toggle('active', tab==='quiz');
+  if (tab==='quiz' && quizDeck.length===0) startQuiz();
+}
+
+// keyboard
+document.addEventListener('keydown', e => {
+  if (document.getElementById('flashcard-view').classList.contains('active')) {
+    if (e.key === 'ArrowRight') nextCard();
+    if (e.key === 'ArrowLeft') prevCard();
+    if (e.key === ' ') { e.preventDefault(); flipCard(); }
+  }
+});
+
+// init
+renderCard();
+</script>
+</body>
+</html>
